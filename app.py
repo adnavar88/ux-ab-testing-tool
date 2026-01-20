@@ -254,14 +254,20 @@ def render_step2_collect():
     variants = db.get_variants(experiment['id'])
     variant_map = {v['name']: v['id'] for v in variants}
 
+    metric = st.session_state.get('metric', experiment.get('primary_metric', 'conversion'))
+
+    # Show existing participants first
+    render_participants_table(experiment, metric)
+
+    st.markdown("---")
+
     # Data entry method
     entry_method = st.radio(
         "How do you want to add data?",
         ["Enter one at a time", "Upload CSV"],
-        horizontal=True
+        horizontal=True,
+        key="entry_method_radio"
     )
-
-    metric = st.session_state.get('metric', experiment.get('primary_metric', 'conversion'))
 
     if entry_method == "Enter one at a time":
         render_manual_entry_simple(experiment, variant_map, metric)
@@ -273,53 +279,123 @@ def render_step2_collect():
     # Navigation
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("← Back to Setup"):
+        if st.button("← Back to Setup", key="back_to_setup_btn"):
             st.session_state['step'] = 1
             st.rerun()
     with col2:
-        if st.button("See Results →", type="primary"):
+        if st.button("See Results →", type="primary", key="see_results_btn"):
             st.session_state['step'] = 3
             st.rerun()
 
 
+def render_participants_table(experiment, metric):
+    """Show table of entered participants."""
+    sessions = db.get_sessions(experiment['id'])
+
+    if not sessions:
+        st.info("No participants added yet. Add your first participant below.")
+        return
+
+    st.markdown(f"**Participants entered: {len(sessions)}**")
+
+    # Build display data
+    display_data = []
+    for s in sessions:
+        row = {
+            'Variant': s['variant_name'],
+        }
+        if metric in ['conversion', 'completion']:
+            row['Result'] = 'Yes' if s.get('converted') else 'No'
+        elif metric == 'time':
+            row['Time (s)'] = f"{s.get('time_on_task', 0):.1f}" if s.get('time_on_task') else '-'
+        else:  # satisfaction
+            row['Rating'] = f"{s.get('satisfaction_rating', 0):.0f}/7" if s.get('satisfaction_rating') else '-'
+        display_data.append(row)
+
+    df = pd.DataFrame(display_data)
+
+    # Show summary counts
+    col1, col2 = st.columns(2)
+    with col1:
+        count_a = len([s for s in sessions if s['variant_name'] == 'Design A'])
+        st.metric("Design A", f"{count_a} participants")
+    with col2:
+        count_b = len([s for s in sessions if s['variant_name'] == 'Design B'])
+        st.metric("Design B", f"{count_b} participants")
+
+    # Show the table
+    with st.expander(f"View all {len(sessions)} participants", expanded=False):
+        st.dataframe(df, hide_index=True, use_container_width=True)
+
+
 def render_manual_entry_simple(experiment, variant_map, metric):
-    """Simple manual data entry."""
+    """Simple manual data entry using a form."""
     st.markdown("**Add a participant**")
 
-    col1, col2 = st.columns(2)
+    with st.form(key="add_participant_form", clear_on_submit=True):
+        col1, col2 = st.columns(2)
 
-    with col1:
-        variant = st.radio("Which design?", ["Design A", "Design B"], horizontal=True)
+        with col1:
+            variant = st.selectbox(
+                "Which design?",
+                ["Design A", "Design B"],
+                key="variant_select"
+            )
 
-    with col2:
-        if metric == "conversion":
-            result = st.radio("Did they convert?", ["Yes", "No"], horizontal=True)
-            converted = result == "Yes"
-            value = None
-        elif metric == "completion":
-            result = st.radio("Did they complete the task?", ["Yes", "No"], horizontal=True)
-            converted = result == "Yes"
-            value = None
-        elif metric == "time":
-            value = st.number_input("Time (seconds)", min_value=0.0, value=30.0)
-            converted = None
-        else:  # satisfaction
-            value = st.slider("Satisfaction (1-7)", min_value=1, max_value=7, value=4)
-            converted = None
+        with col2:
+            if metric == "conversion":
+                result = st.selectbox(
+                    "Did they convert?",
+                    ["Yes", "No"],
+                    key="result_select"
+                )
+                converted = result == "Yes"
+                value = None
+            elif metric == "completion":
+                result = st.selectbox(
+                    "Did they complete the task?",
+                    ["Yes", "No"],
+                    key="result_select"
+                )
+                converted = result == "Yes"
+                value = None
+            elif metric == "time":
+                value = st.number_input(
+                    "Time (seconds)",
+                    min_value=0.0,
+                    value=30.0,
+                    step=1.0,
+                    key="time_input"
+                )
+                converted = None
+            else:  # satisfaction
+                value = st.slider(
+                    "Satisfaction (1-7)",
+                    min_value=1,
+                    max_value=7,
+                    value=4,
+                    key="satisfaction_slider"
+                )
+                converted = None
 
-    if st.button("Add Participant", use_container_width=True):
-        variant_id = variant_map[variant]
+        submitted = st.form_submit_button("Add Participant", use_container_width=True, type="primary")
 
-        db.create_session(
-            experiment_id=experiment['id'],
-            variant_id=variant_id,
-            converted=converted,
-            task_completed=converted,
-            time_on_task=value if metric == "time" else None,
-            satisfaction_rating=value if metric == "satisfaction" else None
-        )
-        st.success(f"Added! ({variant})")
-        st.rerun()
+        if submitted:
+            if variant not in variant_map:
+                st.error(f"Invalid variant: {variant}")
+            else:
+                variant_id = variant_map[variant]
+
+                db.create_session(
+                    experiment_id=experiment['id'],
+                    variant_id=variant_id,
+                    converted=converted,
+                    task_completed=converted,
+                    time_on_task=value if metric == "time" else None,
+                    satisfaction_rating=value if metric == "satisfaction" else None
+                )
+                st.success(f"Added participant to {variant}!")
+                st.rerun()
 
 
 def render_csv_upload_simple(experiment, variant_map, metric):
@@ -349,7 +425,7 @@ def render_csv_upload_simple(experiment, variant_map, metric):
     with st.expander("View example format"):
         st.dataframe(example, hide_index=True)
 
-    uploaded = st.file_uploader("Upload CSV", type=['csv'])
+    uploaded = st.file_uploader("Upload CSV", type=['csv'], key="csv_uploader")
 
     if uploaded:
         try:
@@ -358,11 +434,13 @@ def render_csv_upload_simple(experiment, variant_map, metric):
 
             st.dataframe(df.head(), hide_index=True)
 
-            if st.button("Import Data", type="primary"):
+            if st.button("Import Data", type="primary", key="import_csv_btn"):
                 count = 0
+                skipped = 0
                 for _, row in df.iterrows():
                     variant_name = row.get('variant', '')
                     if variant_name not in variant_map:
+                        skipped += 1
                         continue
 
                     variant_id = variant_map[variant_name]
@@ -391,7 +469,10 @@ def render_csv_upload_simple(experiment, variant_map, metric):
                         )
                     count += 1
 
-                st.success(f"Imported {count} participants!")
+                if skipped > 0:
+                    st.warning(f"Imported {count} participants. Skipped {skipped} rows with invalid variant names.")
+                else:
+                    st.success(f"Imported {count} participants!")
                 st.rerun()
 
         except Exception as e:
