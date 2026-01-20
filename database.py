@@ -170,6 +170,13 @@ def init_database():
             ON visual_feedback(session_id)
         """)
 
+        # Unique constraint for duplicate prevention in participant mode
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_unique_participant
+            ON sessions(experiment_id, session_identifier)
+            WHERE session_identifier IS NOT NULL
+        """)
+
 
 # =============================================================================
 # EXPERIMENT OPERATIONS
@@ -537,6 +544,111 @@ def get_session_counts(experiment_id: int) -> Dict[str, int]:
             ORDER BY v.is_control DESC, v.id
         """, (experiment_id,))
         return {row['name']: row['count'] for row in cursor.fetchall()}
+
+
+# =============================================================================
+# PARTICIPANT MODE OPERATIONS
+# =============================================================================
+
+def check_existing_session(experiment_id: int, session_identifier: str) -> Optional[Dict[str, Any]]:
+    """
+    Check if a session already exists for this participant.
+
+    Args:
+        experiment_id: The experiment ID
+        session_identifier: Unique identifier for the participant's session
+
+    Returns:
+        Session dict if exists, None otherwise
+    """
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT s.*, v.name as variant_name
+            FROM sessions s
+            JOIN variants v ON s.variant_id = v.id
+            WHERE s.experiment_id = ? AND s.session_identifier = ?
+        """, (experiment_id, session_identifier))
+        row = cursor.fetchone()
+        if row:
+            result = dict(row)
+            result['custom_metrics'] = json.loads(result['custom_metrics'] or '{}')
+            return result
+        return None
+
+
+def get_random_variant(experiment_id: int) -> Optional[Dict[str, Any]]:
+    """
+    Get a random variant for balanced assignment.
+
+    Uses weighted random selection favoring variants with fewer participants
+    to maintain balance across variants.
+
+    Args:
+        experiment_id: The experiment ID
+
+    Returns:
+        Variant dict with id, name, description, is_control
+    """
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        # Get variants with their session counts
+        cursor.execute("""
+            SELECT v.id, v.name, v.description, v.is_control,
+                   COUNT(s.id) as session_count
+            FROM variants v
+            LEFT JOIN sessions s ON v.id = s.variant_id
+            WHERE v.experiment_id = ?
+            GROUP BY v.id, v.name, v.description, v.is_control
+            ORDER BY v.id
+        """, (experiment_id,))
+
+        rows = cursor.fetchall()
+        if not rows:
+            return None
+
+        variants = [dict(row) for row in rows]
+
+        # Find the minimum session count and assign to that variant
+        # This creates balanced assignment
+        min_count = min(v['session_count'] for v in variants)
+        eligible = [v for v in variants if v['session_count'] == min_count]
+
+        # Random choice among variants with minimum sessions
+        import random
+        selected = random.choice(eligible)
+
+        # Remove session_count from returned dict
+        del selected['session_count']
+        return selected
+
+
+def get_experiment_for_participant(experiment_id: int) -> Optional[Dict[str, Any]]:
+    """
+    Get experiment data for participant view.
+
+    Returns experiment with its variants and their design files.
+
+    Args:
+        experiment_id: The experiment ID
+
+    Returns:
+        Experiment dict with nested variants and design_files, or None if not found
+    """
+    experiment = get_experiment(experiment_id)
+    if not experiment:
+        return None
+
+    # Get variants
+    variants = get_variants(experiment_id)
+
+    # Get design files for each variant
+    for variant in variants:
+        design_file = get_design_file(variant['id'])
+        variant['design_file'] = design_file
+
+    experiment['variants'] = variants
+    return experiment
 
 
 # =============================================================================
