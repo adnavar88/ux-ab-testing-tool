@@ -69,8 +69,16 @@ def calculate_sample_size(baseline_rate: float, effect: float) -> int:
     return result.sample_size_per_variant
 
 
-def get_verdict(p_value: float, effect_direction: str, metric_name: str) -> dict:
+def get_verdict(p_value: float, effect_direction: str, metric_name: str, total_participants: int = 0) -> dict:
     """Get simple verdict based on results."""
+    # Check for very small sample sizes first
+    if total_participants < 10:
+        return {
+            "text": "Too early to tell",
+            "subtext": "Results are inconclusive - consider testing more participants for reliable results.",
+            "class": "inconclusive"
+        }
+
     if p_value < 0.05:
         if effect_direction == "better":
             return {
@@ -87,13 +95,13 @@ def get_verdict(p_value: float, effect_direction: str, metric_name: str) -> dict
     elif p_value < 0.10:
         return {
             "text": "Leaning toward a winner...",
-            "subtext": "Results are trending but not conclusive. Consider more testing.",
+            "subtext": "Results are inconclusive - consider testing more participants to confirm.",
             "class": "inconclusive"
         }
     else:
         return {
-            "text": "No clear winner yet",
-            "subtext": "Keep testing or the designs may perform similarly.",
+            "text": "No clear winner",
+            "subtext": "Results are inconclusive - consider testing more participants or designs may perform similarly.",
             "class": "inconclusive"
         }
 
@@ -187,39 +195,6 @@ def render_step1_setup():
 
     st.markdown("---")
 
-    # Simple sample size
-    st.markdown("**How many participants do you need?**")
-
-    col1, col2 = st.columns(2)
-    with col1:
-        if selected_metric in ["conversion", "completion"]:
-            baseline = st.slider(
-                "Current success rate",
-                min_value=5, max_value=80, value=20,
-                format="%d%%",
-                help="Your best guess of the current rate"
-            )
-        else:
-            baseline = 20  # default
-
-    with col2:
-        improvement = st.slider(
-            "Minimum improvement to detect",
-            min_value=10, max_value=50, value=20,
-            format="%d%%",
-            help="Smallest change worth detecting"
-        )
-
-    # Calculate and show sample size
-    if selected_metric in ["conversion", "completion"]:
-        sample_needed = calculate_sample_size(baseline/100, improvement/100)
-    else:
-        sample_needed = 30  # Rule of thumb for continuous metrics
-
-    st.info(f"📊 **You need about {sample_needed} participants per design** ({sample_needed * 2} total)")
-
-    st.markdown("---")
-
     # Create experiment button
     if st.button("Start Test →", type="primary", use_container_width=True):
         if not exp_name:
@@ -233,8 +208,6 @@ def render_step1_setup():
             confidence_level=0.95,
             primary_metric=selected_metric
         )
-
-        db.update_experiment(exp_id, required_sample_size=sample_needed)
 
         # Create variants
         variant_a_id = db.create_variant(exp_id, "Design A", "Current design", is_control=True)
@@ -281,26 +254,6 @@ def render_step2_collect():
     variants = db.get_variants(experiment['id'])
     variant_map = {v['name']: v['id'] for v in variants}
 
-    # Progress indicator
-    required = experiment.get('required_sample_size', 30) or 30
-    session_counts = db.get_session_counts(experiment['id'])
-    total_collected = sum(session_counts.values())
-
-    progress = min(1.0, total_collected / (required * 2))
-    st.progress(progress)
-    st.markdown(f"**{total_collected} / {required * 2} participants tested**")
-
-    # Show counts per variant
-    col1, col2 = st.columns(2)
-    with col1:
-        count_a = session_counts.get('Design A', 0)
-        st.metric("Design A", f"{count_a} participants")
-    with col2:
-        count_b = session_counts.get('Design B', 0)
-        st.metric("Design B", f"{count_b} participants")
-
-    st.markdown("---")
-
     # Data entry method
     entry_method = st.radio(
         "How do you want to add data?",
@@ -324,12 +277,9 @@ def render_step2_collect():
             st.session_state['step'] = 1
             st.rerun()
     with col2:
-        if total_collected >= 4:  # Minimum for any analysis
-            if st.button("See Results →", type="primary"):
-                st.session_state['step'] = 3
-                st.rerun()
-        else:
-            st.button("See Results →", disabled=True, help="Need at least 2 participants per variant")
+        if st.button("See Results →", type="primary"):
+            st.session_state['step'] = 3
+            st.rerun()
 
 
 def render_manual_entry_simple(experiment, variant_map, metric):
@@ -465,9 +415,26 @@ def render_step3_results():
     sessions_df = db.get_sessions_dataframe(experiment['id'])
     summary = db.get_variant_summary(experiment['id'])
 
-    if sessions_df.empty or len(summary) < 2:
-        st.warning("Not enough data yet. Go back and add more participants.")
-        if st.button("← Back to Data Entry"):
+    if sessions_df.empty:
+        st.markdown('''
+            <div class="big-verdict inconclusive">
+                No data yet<br>
+                <small style="font-size: 0.5em; font-weight: normal;">Add some participants to see results</small>
+            </div>
+        ''', unsafe_allow_html=True)
+        if st.button("← Add Data", type="primary", use_container_width=True):
+            st.session_state['step'] = 2
+            st.rerun()
+        return
+
+    if len(summary) < 2:
+        st.markdown('''
+            <div class="big-verdict inconclusive">
+                Need data for both designs<br>
+                <small style="font-size: 0.5em; font-weight: normal;">Add participants for the missing design to compare results</small>
+            </div>
+        ''', unsafe_allow_html=True)
+        if st.button("← Add Data", type="primary", use_container_width=True):
             st.session_state['step'] = 2
             st.rerun()
         return
@@ -511,48 +478,51 @@ def render_step3_results():
         time_a = sessions_df[sessions_df['variant_name'] == 'Design A']['time_on_task'].dropna()
         time_b = sessions_df[sessions_df['variant_name'] == 'Design B']['time_on_task'].dropna()
 
-        if len(time_a) < 2 or len(time_b) < 2:
-            st.warning("Need at least 2 participants per variant for time analysis")
-            return
+        mean_a = time_a.mean() if len(time_a) > 0 else 0
+        mean_b = time_b.mean() if len(time_b) > 0 else 0
 
-        mean_a = time_a.mean()
-        mean_b = time_b.mean()
+        # Run t-test if we have enough data, otherwise use placeholder p-value
+        if len(time_a) >= 2 and len(time_b) >= 2:
+            result = stats.independent_t_test(time_b.values, time_a.values, 0.95, "time", higher_is_better=False)
+            p_value = result.p_value
+        else:
+            p_value = 1.0  # Not enough data for statistical test
 
-        result = stats.independent_t_test(time_b.values, time_a.values, 0.95, "time", higher_is_better=False)
-
-        p_value = result.p_value
         effect_direction = "better" if mean_b < mean_a else "worse"  # Lower time is better
         diff_pct = ((mean_a - mean_b) / mean_a * 100) if mean_a > 0 else 0
 
         metric_label = "Time on Task"
-        value_a = f"{mean_a:.1f}s"
-        value_b = f"{mean_b:.1f}s"
+        value_a = f"{mean_a:.1f}s" if mean_a > 0 else "N/A"
+        value_b = f"{mean_b:.1f}s" if mean_b > 0 else "N/A"
         rate_a, rate_b = mean_a, mean_b
 
     else:  # satisfaction
         sat_a = sessions_df[sessions_df['variant_name'] == 'Design A']['satisfaction_rating'].dropna()
         sat_b = sessions_df[sessions_df['variant_name'] == 'Design B']['satisfaction_rating'].dropna()
 
-        if len(sat_a) < 2 or len(sat_b) < 2:
-            st.warning("Need at least 2 participants per variant for satisfaction analysis")
-            return
+        mean_a = sat_a.mean() if len(sat_a) > 0 else 0
+        mean_b = sat_b.mean() if len(sat_b) > 0 else 0
 
-        mean_a = sat_a.mean()
-        mean_b = sat_b.mean()
+        # Run t-test if we have enough data, otherwise use placeholder p-value
+        if len(sat_a) >= 2 and len(sat_b) >= 2:
+            result = stats.independent_t_test(sat_b.values, sat_a.values, 0.95, "satisfaction", higher_is_better=True)
+            p_value = result.p_value
+        else:
+            p_value = 1.0  # Not enough data for statistical test
 
-        result = stats.independent_t_test(sat_b.values, sat_a.values, 0.95, "satisfaction", higher_is_better=True)
-
-        p_value = result.p_value
         effect_direction = "better" if mean_b > mean_a else "worse"
         diff_pct = ((mean_b - mean_a) / mean_a * 100) if mean_a > 0 else 0
 
         metric_label = "Satisfaction Score"
-        value_a = f"{mean_a:.1f}/7"
-        value_b = f"{mean_b:.1f}/7"
+        value_a = f"{mean_a:.1f}/7" if mean_a > 0 else "N/A"
+        value_b = f"{mean_b:.1f}/7" if mean_b > 0 else "N/A"
         rate_a, rate_b = mean_a, mean_b
 
+    # Calculate total participants
+    total_participants = int(design_a['sample_size']) + int(design_b['sample_size'])
+
     # Big verdict
-    verdict = get_verdict(p_value, effect_direction, metric_label.lower())
+    verdict = get_verdict(p_value, effect_direction, metric_label.lower(), total_participants)
     st.markdown(f'''
         <div class="big-verdict {verdict["class"]}">
             {verdict["text"]}<br>
