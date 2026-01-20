@@ -1,0 +1,51 @@
+variant,converted,task_completed,time_on_task,clicks,errors,sus_score,satisfaction,drop_off_point
+Original Form,1,1,240.5,32,5,62,4,
+Original Form,0,0,312.8,45,8,48,2,email_field
+Original Form,1,1,198.3,28,3,68,5,
+Original Form,0,0,185.2,22,6,52,3,password_field
+Original Form,1,1,225.7,30,4,65,4,
+Original Form,1,1,267.4,36,5,60,4,
+Original Form,0,0,156.8,18,7,45,2,address_field
+Original Form,1,1,212.6,29,3,67,5,
+Original Form,0,1,289.5,40,6,55,3,
+Original Form,1,1,234.2,31,4,64,4,
+Original Form,0,0,178.4,21,8,42,2,phone_field
+Original Form,1,1,201.8,27,3,69,5,
+Original Form,1,1,256.3,34,5,61,4,
+Original Form,0,0,142.6,16,9,40,1,email_field
+Original Form,1,1,218.9,29,4,66,5,
+Original Form,0,1,298.7,42,6,53,3,
+Original Form,1,1,245.1,32,4,63,4,
+Original Form,0,0,168.3,19,7,47,2,password_field
+Original Form,1,1,207.4,28,3,68,5,
+Original Form,1,1,278.6,38,5,58,4,
+Original Form,0,0,152.9,17,8,44,2,address_field
+Original Form,1,1,221.5,30,4,65,4,
+Original Form,0,1,305.2,44,7,51,3,
+Original Form,1,1,238.8,31,4,64,4,
+Original Form,0,0,175.6,20,6,49,2,phone_field
+Inline Validation Form,1,1,145.2,20,1,78,6,
+Inline Validation Form,1,1,168.4,23,2,74,5,
+Inline Validation Form,1,1,132.8,18,1,82,7,
+Inline Validation Form,0,1,195.6,27,3,68,5,
+Inline Validation Form,1,1,152.3,21,1,76,6,
+Inline Validation Form,1,1,178.9,24,2,72,5,
+Inline Validation Form,1,1,128.5,17,0,84,7,
+Inline Validation Form,1,1,162.7,22,2,75,6,
+Inline Validation Form,1,1,141.4,19,1,80,6,
+Inline Validation Form,0,0,112.3,14,2,65,4,confirmation
+Inline Validation Form,1,1,155.8,21,1,77,6,
+Inline Validation Form,1,1,185.2,25,2,71,5,
+Inline Validation Form,1,1,138.6,19,1,81,7,
+Inline Validation Form,1,1,172.4,23,2,73,5,
+Inline Validation Form,1,1,148.9,20,1,78,6,
+Inline Validation Form,0,1,198.7,28,3,67,5,
+Inline Validation Form,1,1,134.2,18,0,83,7,
+Inline Validation Form,1,1,165.8,22,2,74,6,
+Inline Validation Form,1,1,143.7,19,1,79,6,
+Inline Validation Form,1,1,182.5,24,2,72,5,
+Inline Validation Form,1,1,129.8,17,0,85,7,
+Inline Validation Form,1,1,158.4,21,1,76,6,
+Inline Validation Form,1,1,175.6,23,2,73,5,
+Inline Validation Form,0,0,108.5,13,2,62,4,confirmation
+Inline Validation Form,1,1,150.2,20,1,77,6,

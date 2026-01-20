@@ -1,0 +1,26 @@
+# AB Testing Platform for UX Researchers
+# Core dependencies
+
+# Web framework
+streamlit>=1.28.0
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Statistical analysis
+scipy>=1.11.0
+statsmodels>=0.14.0
+
+# Visualization
+plotly>=5.18.0
+
+# PDF export
+reportlab>=4.0.0
+kaleido>=0.2.1
+
+# Database
+# SQLite is built into Python, no extra package needed
+
+# Development/Testing
+pytest>=7.4.0

@@ -1,0 +1,101 @@
+variant,converted,task_completed,time_on_task,clicks,errors,sus_score,satisfaction
+Control,1,1,145.2,18,2,68,5
+Control,0,1,189.4,24,4,62,3
+Control,1,1,132.1,15,1,72,6
+Control,0,0,98.5,12,3,58,3
+Control,1,1,156.7,20,2,70,5
+Control,0,1,201.3,28,5,55,2
+Control,1,1,142.8,17,1,75,6
+Control,0,1,178.9,22,3,60,4
+Control,1,1,138.4,16,2,71,5
+Control,0,0,87.2,10,4,52,2
+Control,1,1,151.6,19,1,73,6
+Control,0,1,195.2,26,4,57,3
+Control,1,1,129.8,14,1,76,6
+Control,0,1,183.6,23,3,61,4
+Control,1,1,147.3,18,2,69,5
+Control,0,0,92.1,11,5,50,2
+Control,1,1,136.9,16,1,74,6
+Control,0,1,176.4,21,3,63,4
+Control,1,1,144.2,17,2,70,5
+Control,0,1,198.7,27,4,56,3
+Control,1,1,131.5,15,1,77,7
+Control,0,1,187.3,24,3,59,3
+Control,1,1,149.6,19,2,68,5
+Control,0,0,95.8,12,4,54,2
+Control,1,1,139.2,16,1,72,6
+Control,0,1,181.4,22,3,64,4
+Control,1,1,152.8,20,2,67,5
+Control,0,1,192.6,25,4,58,3
+Control,1,1,134.7,15,1,75,6
+Control,0,1,173.9,21,3,62,4
+Control,1,1,141.3,17,2,71,5
+Control,0,0,89.4,10,5,51,2
+Control,1,1,158.2,20,1,69,5
+Control,0,1,185.7,23,3,60,4
+Control,1,1,128.6,14,1,78,7
+Control,0,1,179.2,22,4,57,3
+Control,1,1,146.8,18,2,70,5
+Control,0,1,196.4,26,4,55,3
+Control,1,1,133.4,15,1,74,6
+Control,0,0,91.7,11,4,53,2
+Control,1,1,155.1,19,2,68,5
+Control,0,1,188.9,24,3,61,4
+Control,1,1,137.6,16,1,73,6
+Control,0,1,174.8,21,3,63,4
+Control,1,1,143.5,17,2,72,5
+Control,0,1,199.2,27,5,54,2
+Control,1,1,130.9,14,1,76,6
+Control,0,1,182.7,23,3,59,4
+Control,1,1,148.4,18,2,69,5
+Control,0,0,94.3,11,4,52,2
+Simplified Checkout,1,1,98.4,10,0,82,7
+Simplified Checkout,1,1,112.6,12,1,78,6
+Simplified Checkout,1,1,95.2,9,0,85,7
+Simplified Checkout,0,1,134.8,15,2,72,5
+Simplified Checkout,1,1,102.3,11,0,80,6
+Simplified Checkout,1,1,108.7,11,1,79,6
+Simplified Checkout,1,1,91.5,9,0,86,7
+Simplified Checkout,0,1,128.4,14,2,74,5
+Simplified Checkout,1,1,99.8,10,0,81,7
+Simplified Checkout,1,1,115.2,12,1,77,6
+Simplified Checkout,1,1,94.6,9,0,84,7
+Simplified Checkout,0,0,78.3,8,1,70,5
+Simplified Checkout,1,1,105.4,11,0,80,6
+Simplified Checkout,1,1,118.9,13,1,76,6
+Simplified Checkout,1,1,92.1,9,0,85,7
+Simplified Checkout,1,1,101.7,10,1,82,7
+Simplified Checkout,1,1,96.8,10,0,83,7
+Simplified Checkout,0,1,131.2,15,2,73,5
+Simplified Checkout,1,1,107.3,11,0,79,6
+Simplified Checkout,1,1,113.8,12,1,78,6
+Simplified Checkout,1,1,89.7,8,0,87,7
+Simplified Checkout,1,1,104.2,11,0,81,6
+Simplified Checkout,1,1,98.1,10,0,84,7
+Simplified Checkout,0,1,126.7,14,2,75,5
+Simplified Checkout,1,1,111.4,12,1,79,6
+Simplified Checkout,1,1,93.9,9,0,85,7
+Simplified Checkout,1,1,100.6,10,0,82,7
+Simplified Checkout,0,0,82.1,8,1,71,5
+Simplified Checkout,1,1,106.8,11,1,80,6
+Simplified Checkout,1,1,117.3,13,1,77,6
+Simplified Checkout,1,1,90.4,9,0,86,7
+Simplified Checkout,1,1,103.5,10,0,81,6
+Simplified Checkout,1,1,97.2,10,0,83,7
+Simplified Checkout,0,1,129.8,14,2,74,5
+Simplified Checkout,1,1,109.6,12,1,79,6
+Simplified Checkout,1,1,95.8,9,0,84,7
+Simplified Checkout,1,1,101.2,10,0,82,7
+Simplified Checkout,1,1,114.7,12,1,78,6
+Simplified Checkout,1,1,88.9,8,0,88,7
+Simplified Checkout,0,1,133.5,15,2,72,5
+Simplified Checkout,1,1,102.8,11,0,80,6
+Simplified Checkout,1,1,110.3,12,1,79,6
+Simplified Checkout,1,1,94.1,9,0,85,7
+Simplified Checkout,1,1,99.4,10,0,83,7
+Simplified Checkout,1,1,116.8,13,1,77,6
+Simplified Checkout,0,0,79.6,8,1,69,4
+Simplified Checkout,1,1,105.9,11,0,81,6
+Simplified Checkout,1,1,91.2,9,0,86,7
+Simplified Checkout,1,1,100.1,10,0,82,7
+Simplified Checkout,0,1,127.9,14,2,75,5
